@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Казино — Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0f1115;color:#e8eaf2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  a{color:#7c9fff;text-decoration:none}
+  .tg-theme{background:var(--tg-theme-bg-color,#0f1115);color:var(--tg-theme-text-color,#e8eaf2)}
+  .tg-button{background:var(--tg-theme-button-color,#7c9fff);color:var(--tg-theme-button-text-color,#fff);border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:12px}
+  .tg-button:active{opacity:.85}
+  .hint{color:var(--tg-theme-hint-color,#8a93a8);font-size:12px}
+  .card{background:var(--tg-theme-secondary-bg-color,#1a1d25);border-radius:14px;padding:14px;margin:10px}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .btn{flex:1;background:#1f2430;border:1px solid #2d3440;border-radius:10px;padding:10px;font-size:14px;color:#e8eaf2;cursor:pointer;text-align:left}
+  .btn:active{background:#2d3440}
+  .btn.primary{background:var(--tg-theme-button-color,#7c9fff);border-color:transparent;color:#fff;text-align:center}
+  .btn.secondary{background:transparent;border-color:var(--tg-theme-button-color,#7c9fff);color:#7c9fff;text-align:center}
+  .stat{font-size:13px;color:#8a93a8;margin-top:4px}
+  .big{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .nav{position:fixed;bottom:0;left:0;right:0;height:56px;background:var(--tg-theme-secondary-bg-color,#1a1d25);border-top:1px solid #2d3440;display:flex;justify-content:space-around;align-items:center;z-index:30}
+  .nav .tab{width:44px;height:44px;border-radius:12px;background:#0f1115;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:#8a93a8;font-size:10px}
+  .nav .tab.active{color:#7c9fff;background:#1f2430;border:1px solid #2d3440}
+  .nav .tab svg{width:20px;height:20px}
+  section{display:none;padding:10px 14px 70px}
+  section.active{display:block}
+  .gift{display:flex;gap:10px;align-items:center;background:#1f2430;border:1px solid #2d3440;border-radius:12px;padding:10px;margin:8px 0}
+  .gift .emoji{font-size:22px}
+  .gift .info{flex:1}
+  .gift .name{font-weight:700;font-size:15px}
+  .gift .price{color:#7c9fff;font-size:13px}
+  .case{background:#1f2430;border:1px solid #2d3440;border-radius:14px;padding:14px;margin:10px 0;text-align:center}
+  .case .price{color:#7c9fff;font-weight:800;font-size:16px;margin-bottom:8px}
+  .case .chance{font-size:12px;color:#8a93a8;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th{text-align:left;color:#8a93a8;padding:6px 4px;font-weight:600}
+  td{padding:7px 4px;border-bottom:1px solid #222835}
+  tr:last-child td{border-bottom:none}
+  .rank{font-weight:800;color:#7c9fff}
+  .own{background:#232a36}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+  .modal.active{display:flex}
+  .modal .box{background:#1a1d25;border-radius:16px;padding:18px;width:100%;max-width:320px;border:1px solid #2d3440}
+  .modal h3{margin-bottom:10px;font-size:17px}
+  .modal .row{margin-bottom:10px}
+  .hidden{display:none!important}
+  .ok{color:#4ade80}.err{color:#f87171}
+</style>
+</head>
+<body class="tg-theme">
+
+<div class="tg-theme" id="root">
+  <section id="s-home" class="active">
+    <div style="font-size:11px;color:#8a93a8;margin-bottom:10px">казино • мини-апп</div>
+    <div class="card">
+      <div class="row">
+        <div style="flex:1"><div class="hint">Баланс</div><div class="big" id="bal">0 ★</div></div>
+        <div class="btn secondary" onclick="openTop('stars')">топ</div>
+      </div>
+      <button class="btn primary" onclick="show('cases')">📦 открыть кейс</button>
+      <button class="btn primary" onclick="show('gifts')">🎁 мои подарки</button>
+      <button class="btn primary" onclick="show('upgrader')">🔼 апгрейдер</button>
+      <button class="btn secondary" onclick="show('promo')">🎟 промокод</button>
+    </div>
+    <div class="hint" style="margin-top:12px">все действия — только кнопки, без команд</div>
+  </section>
+
+  <section id="s-cases">
+    <div class="hint" style="margin-bottom:8px">выберите кейс</div>
+    <div id="cases-list"></div>
+    <button class="btn secondary" onclick="show('home')">↩️ назад</button>
+  </section>
+
+  <section id="s-gifts">
+    <div class="hint" style="margin-bottom:8px">ваши подарки</div>
+    <div id="gifts-list"></div>
+    <button class="btn secondary" onclick="show('home')">↩️ назад</button>
+  </section>
+
+  <section id="s-upgrader">
+    <div class="hint" style="margin-bottom:8px">обмен подарка на более дорогой</div>
+    <div id="upg-list"></div>
+    <button class="btn secondary" onclick="show('home')">↩️ назад</button>
+  </section>
+
+  <section id="s-promo">
+    <div class="hint" style="margin-bottom:8px">введите промокод</div>
+    <input type="text" id="promoInput" placeholder="код" style="width:100%;background:#1f2430;border:1px solid #2d3440;border-radius:10px;padding:12px;color:#e8eaf2;font-size:15px;margin-bottom:10px">
+    <button class="btn primary" onclick="redeemPromo()">активировать</button>
+    <button class="btn secondary" onclick="show('home')">↩️ назад</button>
+  </section>
+
+  <section id="s-top">
+    <div class="hint" style="margin-bottom:8px">самые богатые</div>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn" onclick="topTab('stars')" id="tt-stars">⭐ баланс</button>
+      <button class="btn" onclick="topTab('gifts')" id="tt-gifts">🎁 подарки</button>
+    </div>
+    <div id="top-list"></div>
+    <div id="top-own" class="stat"></div>
+    <button class="btn secondary" onclick="show('home')">↩️ назад</button>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">подтверждение</h3>
+    <div id="modalBody"></div>
+    <div id="modalActions" style="display:flex;gap:8px;margin-top:14px"></div>
+  </div>
+</div>
+
+<script>
+const tg = window.TelegramWebApp;
+tg.ready();
+tg.expand();
+
+let user = { id: tg.initDataUnsafe?.user?.id || 0, name: tg.initDataUnsafe?.user?.first_name || 'Игрок' };
+let state = {
+  balance: 0,
+  gifts: [],
+  cases: [
+    {id:1,name:'Стартовый',emoji:'📦',price:25,items:[{name:'Малость',stars:5,chance:60},{name:'Удача',stars:25,chance:30},{name:'Крупный выигрыш',stars:100,chance:8},{name:'Джекпот',stars:500,chance:2}]},
+    {id:2,name:'Подарки Telegram',emoji:'🎁',price:200,items:[{name:'Мишка',stars:15,chance:14},{name:'Роза',stars:25,chance:14},{name:'Сердце',stars:25,chance:14},{name:'Торт',stars:50,chance:14},{name:'Шампанское',stars:50,chance:14},{name:'Кольцо',stars:100,chance:14},{name:'Алмаз',stars:100,chance:14}]},
+    {id:4,name:'NFT-подарки',emoji:'💎',price:200,items:[{name:'Зимнее чудо',stars:200,chance:10},{name:'Виниловый проигрыватель',stars:200,chance:10},{name:'Снежный шар',stars:225,chance:9},{name:'Хрустальный шар',stars:225,chance:9},{name:'Ракета',stars:250,chance:9},{name:'Ядовитое зелье',stars:250,chance:9},{name:'Мишка',stars:275,chance:8},{name:'Кольцо',stars:275,chance:8},{name:'Розовый шлем',stars:300,chance:7},{name:'Волшебная лампа',stars:300,chance:7}]}
+  ],
+  catalog: [
+    {id:'9000000000000002',name:'Мишка',emoji:'🧸',stars:15},
+    {id:'9000000000000004',name:'Роза',emoji:'🌹',stars:25},
+    {id:'9000000000000008',name:'Кубок',emoji:'🏆',stars:100},
+    {id:'9000000000000009',name:'Кольцо с бриллиантом',emoji:'💍',stars:100},
+    {id:'9000000000000010',name:'Алмаз',emoji:'💎',stars:100},
+    {id:'9000000000000011',name:'Шампанское',emoji:'🍾',stars:50},
+    {id:'9000000000000031',name:'Змейка 2025',emoji:'⛄',stars:200},
+    {id:'9000000000000036',name:'Розовый торт',emoji:'🎂',stars:350},
+    {id:'9000000000000050',name:'Ракета',emoji:'🚀',stars:250},
+    {id:'9000000000000066',name:'Снежный шар',emoji:'❄️',stars:225},
+    {id:'9000000000000087',name:'Хрустальный шар',emoji:'🔮',stars:225},
+    {id:'9000000000000094',name:'Розовый мишка',emoji:'🧸',stars:275},
+    {id:'9000000000000096',name:'Виниловый проигрыватель',emoji:'📀',stars:200},
+    {id:'9000000000000100',name:'Розовый шлем',emoji:'🪖',stars:300},
+    {id:'9000000000000103',name:'Золотое кольцо',emoji:'💍',stars:275},
+    {id:'9000000000000121',name:'Ядовитое зелье',emoji:'🧪',stars:250},
+    {id:'9000000000000152',name:'Волшебная лампа',emoji:'🪔',stars:300}
+  ],
+  topStars: [],
+  topGifts: []
+};
+
+function show(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  document.querySelectorAll('.nav .tab').forEach(t=>t.classList.remove('active'));
+  const map={home:'tab-home',cases:'tab-cases',gifts:'tab-gifts',upgrader:'tab-upg',promo:'tab-promo',top:'tab-top'};
+  if(map[id]) document.getElementById(map[id]).classList.add('active');
+  if(id==='cases') renderCases();
+  if(id==='gifts') renderGifts();
+  if(id==='upgrader') renderUpgrader();
+  if(id==='top') renderTop();
+}
+
+function fmt(n){return String(Math.floor(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+
+function renderHome(){
+  document.getElementById('bal').textContent=fmt(state.balance)+' ★';
+}
+renderHome();
+
+// --- API placeholder (подставьте реальные эндпоинты своего бота) ---
+async function api(path,body){
+  // пример реального вызова:
+  // const res = await fetch('https://ваш-бот.domen/api/'+path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  // return await res.json();
+  return {ok:false,error:'API не подключён'};
+}
+
+// --- CASES ---
+function renderCases(){
+  const box=document.getElementById('cases-list');box.innerHTML='';
+  state.cases.forEach(c=>{
+    const el=document.createElement('div');el.className='case';
+    el.innerHTML=`<div style="font-size:20px;margin-bottom:6px">${c.emoji}</div><div style="font-weight:800;font-size:16px">${c.name}</div><div class="price">${c.price}★</div><div class="chance">${c.items.map(i=>i.chance+'%').join(' / ')}</div><button class="btn primary" style="margin-top:10px" onclick="openCase(${c.id})">открыть</button>`;
+    box.appendChild(el);
+  });
+}
+function openCase(cid){
+  const c=state.cases.find(x=>x.id===cid);
+  if(!c)return;
+  const total=c.items.reduce((s,i)=>s+i.chance,0);let r=Math.random()*total,acc=0,win=null;
+  for(const i of c.items){acc+=i.chance;if(r<=acc){win=i;break}}
+  if(!win)win=c.items[c.items.length-1];
+  modalOpen('Результат кейса',`<div style="font-size:24px;margin:8px 0">${win.stars>0?'🎁':'💨'} ${win.name}</div><div style="font-size:13px">выигрыш: ${win.stars}★</div>`,[
+    {text:'открыть ещё',cls:'primary',on:()=>{modalClose();openCase(cid);}},
+    {text:'к кейсам',cls:'secondary',on:()=>{modalClose();renderCases();}}
+  ]);
+}
+
+// --- GIFTS ---
+function renderGifts(){
+  const box=document.getElementById('gifts-list');box.innerHTML='';
+  if(!state.gifts.length){box.innerHTML='<div class="hint">подарков нет</div>';return}
+  state.gifts.forEach(g=>{
+    const el=document.createElement('div');el.className='gift';
+    el.innerHTML=`<div class="emoji">${g.emoji||'🎁'}</div><div class="info"><div class="name">${g.name}</div><div class="price">${g.stars}★</div></div><div><button class="btn secondary" style="width:auto;min-width:80px;padding:6px 10px;font-size:12px" onclick="deliverGift(${g.id})">получить</button></div>`;
+    box.appendChild(el);
+  });
+}
+function deliverGift(id){
+  modalOpen('Отправка подарка','Подарок будет отправлен на ваш аккаунт в Telegram со счёта автовыдачи.',[
+    {text:'подтвердить',cls:'primary',on:()=>{modalClose();tg.showAlert('подарок отправлен (демо)');}},
+    {text:'отмена',cls:'secondary',on:modalClose}
+  ]);
+}
+
+// --- UPRADER ---
+function renderUpgrader(){
+  const box=document.getElementById('upg-list');box.innerHTML='';
+  const affordable=state.gifts.filter(g=>state.catalog.some(t=>t.stars>g.stars));
+  if(!affordable.length){box.innerHTML='<div class="hint">нет подарков для апгрейда</div>';return}
+  affordable.forEach(g=>{
+    const targets=state.catalog.filter(t=>t.stars>g.stars).slice(0,3);
+    const html=targets.map(t=>{
+      const chance=Math.min(90,Math.max(1,Math.floor((g.stars/t.stars)*100*0.9)));
+      return `<div style="background:#1f2430;border:1px solid #2d3440;border-radius:10px;padding:8px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div style="flex:1">${t.emoji} ${t.name} — ${t.stars}★</div><div style="font-weight:800;color:#7c9fff">${chance}%</div></div><button class="btn" style="width:100%;margin-top:6px;font-size:12px;padding:6px" onclick="doUpgrade(${g.id},'${t.id}')">апгрейд</button></div>`;
+    }).join('');
+    const el=document.createElement('div');el.className='gift';
+    el.innerHTML=`<div class="emoji">${g.emoji||'🎁'}</div><div class="info"><div class="name">${g.name} — ${g.stars}★</div></div>${html}`;
+    box.appendChild(el);
+  });
+}
+function doUpgrade(gid,tid){
+  const g=state.gifts.find(x=>x.id===gid);const t=state.catalog.find(x=>x.id===tid);
+  if(!g||!t)return;
+  modalOpen('Апгрейд',`${g.emoji||'🎁'} ${g.name} (${g.stars}★) → ${t.emoji} ${t.name} (${t.stars}★)<br>шанс: ${Math.min(90,Math.max(1,Math.floor((g.stars/t.stars)*100*0.9)))}%`,[
+    {text:'апгрейд',cls:'primary',on:()=>{modalClose();tg.showAlert('апгрейд (демо)');}},
+    {text:'отмена',cls:'secondary',on:modalClose}
+  ]);
+}
+
+// --- PROMO ---
+function redeemPromo(){
+  const code=document.getElementById('promoInput').value.trim();
+  if(!code){tg.showAlert('введите код');return}
+  modalOpen('Промокод','проверка кода...',[]);
+  setTimeout(()=>{modalClose();tg.showAlert('промокод '+code+' (демо)');},800);
+}
+
+// --- TOP ---
+function topTab(kind){
+  document.getElementById('tt-stars').classList.toggle('active',kind==='stars');
+  document.getElementById('tt-gifts').classList.toggle('active',kind==='gifts');
+  const list=document.getElementById('top-list');list.innerHTML='';
+  const rows=kind==='stars'?state.topStars:state.topGifts;
+  if(!rows.length){list.innerHTML='<div class="hint">пока нет данных</div>';document.getElementById('top-own').textContent='';return}
+  const html=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name||'Игрок'}</td><td class="${kind==='stars'?'':'own'}">${fmt(kind==='stars'?r.balance:r.total)}★${kind!=='stars'?' ('+r.count+' шт.)':''}</td></tr>`).join('');
+  list.innerHTML=`<table><thead><tr><th>#</th><th>имя</th><th>стоимость</th></tr></thead><tbody>${html}</tbody></table>`;
+  document.getElementById('top-own').textContent='вы вне топа (демо)';
+}
+function renderTop(){topTab('stars');}
+
+function modalOpen(title,body,btns){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  const a=document.getElementById('modalActions');a.innerHTML='';
+  (btns||[]).forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.cls||'secondary');el.textContent=b.text;el.onclick=()=>{b.on&&b.on();modalClose();};a.appendChild(el);});
+  document.getElementById('modal').classList.add('active');
+}
+function modalClose(){document.getElementById('modal').classList.remove('active');}
+
+tg.MainButton.text='открыть в боте';
+tg.MainButton.onClick(()=>tg.openLink('t.me/kasikishakabot'));
+tg.MainButton.show();
+
+</script>
+
+<!-- навигация (вставлена после скрипта, чтобы секции были в DOM) -->
+<nav class="nav">
+  <div class="tab active" id="tab-home" onclick="show('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><div>домой</div></div>
+  <div class="tab" id="tab-cases" onclick="show('cases')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="3"></line></svg><div>кейсы</div></div>
+  <div class="tab" id="tab-gifts" onclick="show('gifts')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 12 12 24 23 12"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V4"></path></svg><div>подарки</div></div>
+  <div class="tab" id="tab-upg" onclick="show('upgrader')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><div>апгрейд</div></div>
+  <div class="tab" id="tab-top" onclick="show('top')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="1" x2="4" y2="23"></line><line x1="10" y1="1" x2="4" y2="23"></line><line x1="18" y1="1" x2="22" y2="23"></line><line x1="6" y1="8" x2="22" y2="8"></line><circle cx="12" cy="16" r="2"></circle><path d="M8 16h8"></path></svg><div>топ</div></div>
+</nav>
+
+</body>
+</html>
